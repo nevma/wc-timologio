@@ -106,11 +106,14 @@ class Aade {
 								},
 								success: function(response) {
 									if (response.success) {
-										$('#billing_irs').val(response.data.doy);
+										// Set tax office dropdown by ID
+										if (response.data.doy_id) {
+											$('#billing_irs_id').val(response.data.doy_id).trigger('change');
+										}
 										$('#billing_company').val(response.data.epwnymia);
 										$('#billing_activity').val(response.data.drastiriotita);
 										$('#billing_address_1').val(response.data.address);
-										$('#billing_country').val(response.data.country);
+										$('#billing_country').val(response.data.country).trigger('change');
 										$('#billing_city').val(response.data.city);
 										$('#billing_postcode').val(response.data.postcode);
 									} else {
@@ -176,22 +179,45 @@ class Aade {
 			$vat_number  = str_replace( array( 'EL', 'GR' ), '', $vat_number );
 			$xmlResponse = $this->check_for_valid_vat_aade( $vat_number );
 
-			$flag = $this->get_aade_element( $xmlResponse, 'deactivation_flag' );
+						$flag = $this->get_aade_element( $xmlResponse, 'deactivation_flag' );
 
-			if ( ! empty( $flag ) ) {
-				wp_send_json_success(
-					array(
-						'doy'           => $this->get_aade_element( $xmlResponse, 'doy_descr' ),
-						'epwnymia'      => $this->get_aade_element( $xmlResponse, 'onomasia' ),
-						'drastiriotita' => $this->get_aade_firm_act_descr( $xmlResponse ),
-						'address'       => $this->get_aade_element( $xmlResponse, 'postal_address' ) . ' ' . $this->get_aade_element( $xmlResponse, 'postal_address_no' ),
-						'country'       => 'GR',
-						'city'          => $this->get_aade_element( $xmlResponse, 'postal_area_description' ),
-						'postcode'      => $this->get_aade_element( $xmlResponse, 'postal_zip_code' ),
+			
 
-					)
-				);
-			} else {
+						if ( ! empty( $flag ) ) {
+
+							wp_send_json_success(
+
+								array(
+
+									'doy'           => $this->get_aade_element( $xmlResponse, 'doy_descr' ),
+
+									'doy_id'        => $this->get_aade_element( $xmlResponse, 'doy' ),
+
+									'epwnymia'      => $this->get_aade_element( $xmlResponse, 'onomasia' ),
+
+									'drastiriotita' => $this->get_aade_firm_act_descr( $xmlResponse ),
+
+									'address'       => $this->get_aade_element( $xmlResponse, 'postal_address' ) . ' ' . $this->get_aade_element(
+
+										$xmlResponse,
+
+										'postal_address_no'
+
+									),
+
+									'country'       => 'GR',
+
+									'city'          => $this->get_aade_element( $xmlResponse, 'postal_area_description' ),
+
+									'postcode'      => $this->get_aade_element( $xmlResponse, 'postal_zip_code' ),
+
+
+
+								)
+
+							);
+
+						} else {
 				wp_send_json_error( 'VAT number not valid.' );
 			}
 		}

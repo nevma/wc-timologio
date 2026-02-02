@@ -43,42 +43,31 @@ document.addEventListener('DOMContentLoaded', function () {
 		);
 
 		if (invoiceCheckbox) {
+			// Target timologio fields by their specific IDs
+			const timologioFieldIds = [
+				'contact-nvm-billing_vat',
+				'contact-nvm-billing_irs_id',
+				'contact-nvm-billing_company',
+				'contact-nvm-billing_activity'
+			];
+
 			function toggleInvoiceFields() {
-				const invoiceFields = document.querySelectorAll(
-					'[data-nvm*="timologio"]'
-				);
-				invoiceFields.forEach((field) => {
-					const container = field.closest('.wc-block-components-text-input');
-					if (container) {
-						container.style.display = invoiceCheckbox.checked
-							? 'block'
-							: 'none';
-					}
-				});
+				timologioFieldIds.forEach((fieldId) => {
+					const field = document.getElementById(fieldId);
+					if (field) {
+						// Find the closest form row container
+						const container = field.closest('.wc-block-components-text-input') ||
+							field.closest('.wc-block-components-select-input') ||
+							field.closest('.wc-block-components-combobox') ||
+							field.closest('.wc-block-components-form-row');
 
-				// Also handle the first row and last row fields
-				const firstRowFields = document.querySelectorAll(
-					'[data-nvm*="nvm-first-row"]'
-				);
-				const lastRowFields = document.querySelectorAll(
-					'[data-nvm*="nvm-last-row"]'
-				);
-
-				firstRowFields.forEach((field) => {
-					const container = field.closest('.wc-block-components-text-input');
-					if (container) {
-						container.style.display = invoiceCheckbox.checked
-							? 'block'
-							: 'none';
-					}
-				});
-
-				lastRowFields.forEach((field) => {
-					const container = field.closest('.wc-block-components-text-input');
-					if (container) {
-						container.style.display = invoiceCheckbox.checked
-							? 'block'
-							: 'none';
+						if (container) {
+							if (invoiceCheckbox.checked) {
+								container.style.display = 'block';
+							} else {
+								container.style.display = 'none';
+							}
+						}
 					}
 				});
 			}

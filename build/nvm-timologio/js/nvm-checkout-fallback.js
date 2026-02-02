@@ -6,9 +6,21 @@
 	function setReactValue(element, value) {
 		const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
 			window.HTMLInputElement.prototype,
-			"value"
+			"value",
 		).set;
 		nativeInputValueSetter.call(element, value);
+
+		// Trigger all events that React/WooCommerce might listen to
+		const events = ["input", "change", "blur"];
+		events.forEach((eventType) => {
+			const event = new Event(eventType, { bubbles: true });
+			element.dispatchEvent(event);
+		});
+	}
+
+	// Helper to set select value for React/WooCommerce blocks
+	function setReactSelectValue(element, value) {
+		element.value = value;
 
 		// Trigger all events that React/WooCommerce might listen to
 		const events = ["input", "change", "blur"];
@@ -21,13 +33,13 @@
 	// Show success/error message below VAT input
 	function showMessage(container, message, type) {
 		// Remove any existing messages
-		const existingMessage = container.querySelector('.nvm-vat-message');
+		const existingMessage = container.querySelector(".nvm-vat-message");
 		if (existingMessage) {
 			existingMessage.remove();
 		}
 
 		// Create new message element
-		const messageEl = document.createElement('div');
+		const messageEl = document.createElement("div");
 		messageEl.className = `nvm-vat-message ${type}`;
 		messageEl.textContent = message;
 
@@ -36,7 +48,7 @@
 
 		// Auto-dismiss after 5 seconds
 		setTimeout(() => {
-			messageEl.classList.add('fade-out');
+			messageEl.classList.add("fade-out");
 			setTimeout(() => {
 				if (messageEl.parentNode) {
 					messageEl.remove();
@@ -129,11 +141,13 @@
 			}
 
 			// Find the parent container for the loading spinner
-			const inputContainer = vatInput.closest('.wc-block-components-text-input');
+			const inputContainer = vatInput.closest(
+				".wc-block-components-text-input",
+			);
 
 			// Add loading class to show spinner
 			if (inputContainer) {
-				inputContainer.classList.add('nvm-vat-loading');
+				inputContainer.classList.add("nvm-vat-loading");
 			}
 
 			// Make AJAX request
@@ -150,9 +164,12 @@
 			})
 				.then((response) => response.json())
 				.then((data) => {
+					// Debug: log AADE response to console
+					// console.log('AADE Response:', data);
+
 					// Remove loading class
 					if (inputContainer) {
-						inputContainer.classList.remove('nvm-vat-loading');
+						inputContainer.classList.remove("nvm-vat-loading");
 					}
 
 					if (data.success) {
@@ -178,18 +195,30 @@
 								'input[id*="billing_company"]',
 								'input[name*="billing_company"]',
 							],
-							data.data.epwnymia
+							data.data.epwnymia,
 						);
 
-						// Update IRS/DOY field
-						updateField(
-							[
-								"#contact-nvm-billing_irs",
-								'input[id*="billing_irs"]',
-								'input[name*="billing_irs"]',
-							],
-							data.data.doy
+						// Update IRS/DOY dropdown field
+						// Try to find the select element for billing_irs_id
+						const irsSelect = document.querySelector(
+							'select[id*="billing_irs_id"], #contact-nvm-billing_irs_id',
 						);
+						if (irsSelect && data.data.doy_id) {
+							// Auto-select by doy_id from AADE response
+							setReactSelectValue(irsSelect, data.data.doy_id);
+						} else if (irsSelect && data.data.doy) {
+							// Fallback: try to match by name from tax_offices
+							const taxOffices =
+								typeof nvmCheckoutData !== "undefined"
+									? nvmCheckoutData.tax_offices
+									: {};
+							for (const [id, name] of Object.entries(taxOffices)) {
+								if (name === data.data.doy) {
+									setReactSelectValue(irsSelect, id);
+									break;
+								}
+							}
+						}
 
 						// Update activity field
 						const activity = Array.isArray(data.data.drastiriotita)
@@ -201,74 +230,75 @@
 								'input[id*="billing_activity"]',
 								'input[name*="billing_activity"]',
 							],
-							activity
+							activity,
 						);
 
 						// Update address fields using setReactValue
 						const addressInput = document.querySelector(
-							'input[name="billing_address_1"]'
+							'input[name="billing_address_1"]',
 						);
 						if (addressInput && data.data.address) {
 							setReactValue(addressInput, data.data.address);
-							
 						}
 
 						const cityInput = document.querySelector('input[name="city"]');
 						if (cityInput && data.data.city) {
 							setReactValue(cityInput, data.data.city);
-							
 						}
 
 						const postcodeInput = document.querySelector(
-							'input[name="postcode"]'
+							'input[name="postcode"]',
 						);
 						if (postcodeInput && data.data.postcode) {
 							setReactValue(postcodeInput, data.data.postcode);
-							
 						}
 
 						const countryInput = document.querySelector(
-							'select[name="country"]'
+							'select[name="country"]',
 						);
 						if (countryInput && data.data.country) {
 							// For select elements, standard approach should work
 							countryInput.value = data.data.country;
 							countryInput.dispatchEvent(
-								new Event("change", { bubbles: true })
+								new Event("change", { bubbles: true }),
 							);
 							countryInput.dispatchEvent(new Event("input", { bubbles: true }));
-							
 						}
 
-					// Show success message
-					if (inputContainer) {
-						const companyName = data.data.epwnymia || '';
-						const successMsg = companyName
-							? `Επιτυχής επαλήθευση ΑΦΜ: ${companyName}`
-							: 'Το ΑΦΜ επαληθεύτηκε επιτυχώς';
-						showMessage(inputContainer, successMsg, 'success');
+						// Show success message
+						if (inputContainer) {
+							const companyName = data.data.epwnymia || "";
+							const successMsg = companyName
+								? `Επιτυχής επαλήθευση ΑΦΜ: ${companyName}`
+								: "Το ΑΦΜ επαληθεύτηκε επιτυχώς";
+							showMessage(inputContainer, successMsg, "success");
+						}
+					} else {
+						// Show error message
+						if (inputContainer) {
+							const errorMsg =
+								data.data && data.data.message
+									? data.data.message
+									: "Μη έγκυρο ΑΦΜ ή αδυναμία ανάκτησης στοιχείων";
+							showMessage(inputContainer, errorMsg, "error");
+						}
 					}
-				} else {
-					// Show error message
+				})
+				.catch((error) => {
+					// Remove loading class on error
 					if (inputContainer) {
-						const errorMsg = data.data && data.data.message
-							? data.data.message
-							: 'Μη έγκυρο ΑΦΜ ή αδυναμία ανάκτησης στοιχείων';
-						showMessage(inputContainer, errorMsg, 'error');
+						inputContainer.classList.remove("nvm-vat-loading");
 					}
-				}
-			})
-			.catch((error) => {
-				// Remove loading class on error
-				if (inputContainer) {
-					inputContainer.classList.remove('nvm-vat-loading');
-				}
 
-				// Show error message for network/fetch errors
-				if (inputContainer) {
-					showMessage(inputContainer, 'Σφάλμα σύνδεσης. Παρακαλώ δοκιμάστε ξανά.', 'error');
-				}
-			});
+					// Show error message for network/fetch errors
+					if (inputContainer) {
+						showMessage(
+							inputContainer,
+							"Σφάλμα σύνδεσης. Παρακαλώ δοκιμάστε ξανά.",
+							"error",
+						);
+					}
+				});
 		});
 	}
 

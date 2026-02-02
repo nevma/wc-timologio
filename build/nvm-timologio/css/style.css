@@ -4,22 +4,30 @@
 	display: inline-block;
 }
 
-/* Block checkout - Initially hide timologio field containers */
-.wc-block-components-text-input:has([data-nvm*="timologio"]) {
+/* Block checkout - Initially hide timologio field containers by ID */
+.wc-block-components-text-input:has(#contact-nvm-billing_vat),
+.wc-block-components-text-input:has(#contact-nvm-billing_company),
+.wc-block-components-text-input:has(#contact-nvm-billing_activity),
+.wc-block-components-select-input:has(#contact-nvm-billing_irs_id),
+.wc-block-components-combobox:has(#contact-nvm-billing_irs_id) {
 	display: none;
 }
 
 /* Show when checkbox is checked (handled by JS) */
 
 /* Auto-filled fields styling */
-#contact-nvm-billing_irs,
+#contact-nvm-billing_irs_id,
 #contact-nvm-billing_company,
 #contact-nvm-billing_activity {
 	background-color: #f5f5f5;
 }
 
 /* Ensure proper spacing for block checkout fields */
-.wc-block-components-text-input:has([data-nvm*="timologio"]) {
+.wc-block-components-text-input:has(#contact-nvm-billing_vat),
+.wc-block-components-text-input:has(#contact-nvm-billing_company),
+.wc-block-components-text-input:has(#contact-nvm-billing_activity),
+.wc-block-components-select-input:has(#contact-nvm-billing_irs_id),
+.wc-block-components-combobox:has(#contact-nvm-billing_irs_id) {
 	margin-bottom: 1rem;
 }
 
@@ -29,26 +37,6 @@
 	gap: 1rem;
 }
 
-/* Make VAT and IRS fields display inline */
-.wc-block-components-address-form__nvm-billing_vat,
-.wc-block-components-address-form__nvm-billing_irs {
-	width: 49%;
-	float: left;
-	vertical-align: top;
-}
-.wc-block-components-address-form__nvm-billing_company {
-	clear: both;
-}
-
-/* First row field - align left */
-.wc-block-components-text-input:has([data-nvm*="nvm-first-row"]) {
-	margin-right: 0.5rem;
-}
-
-/* Last row field - align right */
-.wc-block-components-text-input:has([data-nvm*="nvm-last-row"]) {
-	margin-left: 0.5rem;
-}
 
 /* Loading spinner for VAT lookup */
 .nvm-vat-loading {
