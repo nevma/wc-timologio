@@ -305,6 +305,32 @@
 		}
 	}
 
+	// Create tooltip icon next to VAT field
+	function createVatTooltip() {
+		const vatInput = document.getElementById("contact-nvm-billing_vat");
+		if (!vatInput) return;
+
+		const wrapper = vatInput.closest(".wc-block-components-text-input");
+		if (!wrapper) return;
+
+		if (wrapper.querySelector(".nvm-tooltip-wrapper")) return;
+
+		const tooltipWrapper = document.createElement("span");
+		tooltipWrapper.className = "nvm-tooltip-wrapper";
+
+		const tooltipIcon = document.createElement("span");
+		tooltipIcon.className = "nvm-tooltip-icon";
+		tooltipIcon.textContent = "i";
+
+		const tooltipText = document.createElement("span");
+		tooltipText.className = "nvm-tooltip-text";
+		tooltipText.textContent = "Αριθμός Φορολογικού Μητρώου (VAT number)";
+
+		tooltipWrapper.appendChild(tooltipIcon);
+		tooltipWrapper.appendChild(tooltipText);
+		wrapper.appendChild(tooltipWrapper);
+	}
+
 	// Initialize VAT lookup
 	function initVatLookup() {
 		const vatInput = document.getElementById("contact-nvm-billing_vat");
@@ -314,6 +340,7 @@
 			return;
 		}
 
+		createVatTooltip();
 		currentVatInput = vatInput;
 
 		vatInput.addEventListener("focusout", function () {

@@ -12,14 +12,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	die( 'We\'re sorry, but you cannot directly access this file.' );
 }
 
-// other plugins
-// expert
-// billing_vat_id
-// billing_tax_office
-// billing_company
-// billing_activity
-
-
 /**
  * Manages WooCommerce checkout customization for Greek invoices and receipts.
  *
@@ -81,7 +73,7 @@ class Checkout {
 	private function load_tax_offices() {
 		$file_path = \Nvm\Timologio::$plugin_dir . 'data/tax-offices.json';
 		if ( file_exists( $file_path ) ) {
-			$json_data = file_get_contents( $file_path );
+			$json_data         = file_get_contents( $file_path );
 			$this->tax_offices = json_decode( $json_data, true );
 			// Sort alphabetically by name while preserving keys.
 			asort( $this->tax_offices, SORT_LOCALE_STRING );
@@ -105,7 +97,7 @@ class Checkout {
 
 		add_action( 'woocommerce_init', array( $this, 'block_checkout' ) );
 		add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( $this, 'save_block_checkout_fields' ), 10, 2 );
-		add_action( 'woocommerce_store_api_validate_add_to_cart', array( $this, 'validate_block_checkout_fields' ) );
+		add_filter( 'woocommerce_store_api_checkout_validate_fields', array( $this, 'validate_block_checkout_fields' ), 10, 3 );
 		add_action( 'woocommerce_blocks_enqueue_checkout_block_scripts_after', array( $this, 'enqueue_block_interactivity' ) );
 	}
 
@@ -189,7 +181,8 @@ class Checkout {
 				__( 'ΑΦΜ', 'nevma' ),
 				array( 'form-row-wide' ),
 				28,
-				$billing_defaults['billing_vat']
+				$billing_defaults['billing_vat'],
+				__( 'Αριθμός Φορολογικού Μητρώου (VAT number)', 'nevma' )
 			),
 			'billing_company'  => $this->get_field_config(
 				__( 'Επωνυμία Εταιρίας', 'nevma' ),
@@ -249,14 +242,14 @@ class Checkout {
 	 *
 	 * @return array
 	 */
-	private function get_field_config( $label, $css_class = array(), $priority = 28, $default = '' ) {
+	private function get_field_config( $label, $css_class = array(), $priority = 28, $default = '', $description = '' ) {
 		$pre_class = array( 'form-row', 'timologio' );
 
 		if ( ! empty( $css_class ) ) {
 			$pre_class = array_merge( $css_class, $pre_class );
 		}
 
-		return array(
+		$config = array(
 			'label'    => $label,
 			'required' => false,
 			'type'     => 'text',
@@ -264,6 +257,12 @@ class Checkout {
 			'priority' => $priority,
 			'default'  => $default,
 		);
+
+		if ( ! empty( $description ) ) {
+			$config['description'] = $description;
+		}
+
+		return $config;
 	}
 
 	/**
@@ -382,16 +381,14 @@ class Checkout {
 	/**
 	 * Validate block checkout fields.
 	 *
-	 * @param array $errors Array of errors.
-	 * @return void
+	 * @param \WP_Error      $errors  The errors object.
+	 * @param \WP_REST_Request $request The request object.
+	 * @return \WP_Error The errors object.
 	 */
-	public function validate_block_checkout_fields( $errors ) {
-		// Get the checkout data from the request
-		$request_data = $_POST;
+	public function validate_block_checkout_fields( $errors, $request ) {
+		$extensions = $request->get_param( 'extensions' );
 
-		// Check if timologio is requested
-		if ( isset( $request_data['extensions']['nvm/invoice_or_timologio'] ) && $request_data['extensions']['nvm/invoice_or_timologio'] ) {
-			// Validate required fields
+		if ( ! empty( $extensions['nvm/invoice_or_timologio'] ) ) {
 			$required_fields = array(
 				'nvm/billing_vat'      => __( 'ΑΦΜ', 'nevma' ),
 				'nvm/billing_irs_id'   => __( 'ΔΟΥ', 'nevma' ),
@@ -400,7 +397,7 @@ class Checkout {
 			);
 
 			foreach ( $required_fields as $field_key => $field_label ) {
-				if ( empty( $request_data['extensions'][ $field_key ] ) ) {
+				if ( empty( $extensions[ $field_key ] ) ) {
 					$errors->add(
 						'required_' . $field_key,
 						sprintf( __( 'Please fill in the %s field.', 'nevma' ), esc_html( $field_label ) )
@@ -408,6 +405,8 @@ class Checkout {
 				}
 			}
 		}
+
+		return $errors;
 	}
 
 	/**
@@ -456,12 +455,12 @@ class Checkout {
 
 		woocommerce_register_additional_checkout_field(
 			array(
-				'id'         => 'nvm/invoice_or_timologio',
-				'label'      => __( 'Απόδειξη ή Τιμολόγιο', 'nevma' ),
-				'location'   => 'contact',
-				'type'       => 'checkbox',
+				'id'            => 'nvm/invoice_or_timologio',
+				'label'         => __( 'Απόδειξη ή Τιμολόγιο', 'nevma' ),
+				'location'      => 'contact',
+				'type'          => 'checkbox',
 				'optionalLabel' => __( 'Απόδειξη ή Τιμολόγιο', 'nevma' ),
-				'attributes' => array(
+				'attributes'    => array(
 					'data-nvm' => 'nvm-checkbox',
 				),
 			)
@@ -470,12 +469,13 @@ class Checkout {
 		woocommerce_register_additional_checkout_field(
 			array(
 				'id'            => 'nvm/billing_vat',
-				'label'         => __( 'ΑΦΜ', 'nevma' ),
+				'label'         => __( 'ΑΦΜ (Αρ. Φορολογικού Μητρώου)', 'nevma' ),
+				'helpText'      => __( 'Αριθμός Φορολογικού Μητρώου (VAT number)', 'nevma' ),
 				'location'      => 'contact',
 				'type'          => 'text',
 				'optionalLabel' => __( 'ΑΦΜ', 'nevma' ),
 				'attributes'    => array(
-					'data-nvm'            => 'timologio',
+					'data-nvm' => 'timologio',
 				),
 				'show_in_order' => true,
 			)
@@ -487,9 +487,9 @@ class Checkout {
 				'label'         => __( 'Επωνυμία εταιρίας', 'nevma' ),
 				'location'      => 'contact',
 				'type'          => 'text',
-				'optionalLabel' =>  __( 'Επωνυμία εταιρίας', 'nevma' ),
+				'optionalLabel' => __( 'Επωνυμία εταιρίας', 'nevma' ),
 				'attributes'    => array(
-					'data-nvm'            => 'timologio',
+					'data-nvm' => 'timologio',
 				),
 				'show_in_order' => true,
 			)
@@ -503,7 +503,7 @@ class Checkout {
 				'type'          => 'text',
 				'optionalLabel' => __( 'Δραστηριότητα', 'nevma' ),
 				'attributes'    => array(
-					'data-nvm'            => 'timologio',
+					'data-nvm' => 'timologio',
 				),
 				'show_in_order' => true,
 			)
@@ -529,7 +529,7 @@ class Checkout {
 				'options'       => $tax_office_options,
 				'optionalLabel' => __( 'ΔΟΥ', 'nevma' ),
 				'attributes'    => array(
-					'data-nvm'            => 'timologio',
+					'data-nvm' => 'timologio',
 				),
 				'show_in_order' => true,
 			)

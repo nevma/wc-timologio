@@ -7,6 +7,7 @@
 /* Block checkout - Initially hide timologio field containers */
 .wc-block-components-text-input:has([data-nvm*="timologio"]) {
 	display: none;
+	position: relative;
 }
 
 /* Show when checkbox is checked (handled by JS) */
@@ -36,6 +37,7 @@
 	float: left;
 	vertical-align: top;
 }
+
 .wc-block-components-address-form__nvm-billing_company {
 	clear: both;
 }
@@ -70,7 +72,9 @@
 }
 
 @keyframes nvm-spin {
+
 	0% { transform: translateY(-50%) rotate(0deg); }
+
 	100% { transform: translateY(-50%) rotate(360deg); }
 }
 
@@ -143,10 +147,12 @@
 }
 
 @keyframes nvm-slide-in {
+
 	from {
 		opacity: 0;
 		transform: translateY(-10px);
 	}
+
 	to {
 		opacity: 1;
 		transform: translateY(0);
@@ -154,8 +160,110 @@
 }
 
 @keyframes nvm-fade-out {
+
 	to {
 		opacity: 0;
 		transform: translateY(-10px);
 	}
+}
+
+/* Field validation and helper text */
+.wc-block-components-text-input .wc-block-components-validation-error,
+.wc-block-components-text-input .wc-block-components-helper-text,
+.woocommerce form .form-row .description {
+	font-size: 0.875rem;
+	color: #666;
+	margin-top: 4px;
+	line-height: 1.4;
+}
+
+/* Classic checkout tooltip */
+#billing_vat_field {
+	position: relative;
+}
+
+#billing_vat_field .nvm-tooltip-wrapper {
+	position: absolute;
+	right: 8px;
+	z-index: 10;
+}
+
+#billing_vat_field .nvm-tooltip-text {
+	left: 0;
+	right: auto;
+	transform: none;
+	bottom: auto;
+	top: 100%;
+	margin-top: 4px;
+}
+
+#billing_vat_field .nvm-tooltip-text::after {
+	display: none;
+}
+
+.woocommerce form .form-row .woocommerce-input-description {
+	display: none;
+}
+
+/* Block checkout tooltip */
+.nvm-tooltip-wrapper {
+	position: absolute;
+	right: -24px;
+	top: 50%;
+	transform: translateY(-50%);
+	z-index: 10;
+}
+
+.wc-block-components-text-input:has([data-nvm*="timologio"]) {
+	position: relative;
+}
+
+.nvm-tooltip-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background-color: #666;
+	color: #fff;
+	font-size: 11px;
+	font-weight: 700;
+	cursor: help;
+	line-height: 1;
+	flex-shrink: 0;
+}
+
+.nvm-tooltip-icon:hover + .nvm-tooltip-text,
+.nvm-tooltip-text:hover {
+	visibility: visible;
+	opacity: 1;
+}
+
+.nvm-tooltip-text {
+	visibility: hidden;
+	opacity: 0;
+	position: absolute;
+	bottom: 100%;
+	left: 50%;
+	transform: translateX(-50%);
+	background-color: #333;
+	color: #fff;
+	padding: 15px 20px;
+	border-radius: 4px;
+	font-size: 12px;
+	white-space: nowrap;
+	z-index: 100;
+	margin-bottom: 6px;
+	transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.nvm-tooltip-text::after {
+	content: '';
+	position: absolute;
+	top: 100%;
+	left: 50%;
+	transform: translateX(-50%);
+	border: 5px solid transparent;
+	border-top-color: #333;
 }

@@ -1,4 +1,30 @@
 document.addEventListener('DOMContentLoaded', function () {
+	// Classic checkout VAT tooltip - show on hover instead of click
+	initClassicTooltip();
+
+	function initClassicTooltip() {
+		const vatField = document.getElementById('billing_vat');
+		if (!vatField) return;
+
+		const formRow = vatField.closest('.form-row');
+		if (!formRow || formRow.querySelector('.nvm-tooltip-wrapper')) return;
+
+		const tooltipWrapper = document.createElement('span');
+		tooltipWrapper.className = 'nvm-tooltip-wrapper';
+
+		const tooltipIcon = document.createElement('span');
+		tooltipIcon.className = 'nvm-tooltip-icon';
+		tooltipIcon.textContent = 'i';
+
+		const tooltipText = document.createElement('span');
+		tooltipText.className = 'nvm-tooltip-text';
+		tooltipText.textContent = 'Αριθμός Φορολογικού Μητρώου (VAT number)';
+
+		tooltipWrapper.appendChild(tooltipIcon);
+		tooltipWrapper.appendChild(tooltipText);
+		formRow.appendChild(tooltipWrapper);
+	}
+
 	// Select all radio buttons with the name 'type_of_order'
 	const orderTypeRadios = document.querySelectorAll(
 		'input[name="type_of_order"]'
