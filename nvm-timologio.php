@@ -179,6 +179,13 @@ class Timologio {
 	 * Autoload.
 	 */
 	public static function autoload() {
+		// Load vendor autoload if it exists
+		$vendor_autoload = self::$plugin_dir . 'prefixed/vendor/autoload.php';
+		if ( file_exists( $vendor_autoload ) ) {
+			require_once $vendor_autoload;
+		}
+
+		// Register class autoloader
 		spl_autoload_register(
 			function ( $classes ) {
 
@@ -197,9 +204,6 @@ class Timologio {
 				if ( file_exists( $file ) ) {
 					require $file;
 				}
-
-				// add the autoload.php file for the prefixed vendor folder.
-				require self::$plugin_dir . 'prefixed/vendor/autoload.php';
 			}
 		);
 	}
@@ -238,7 +242,6 @@ class Timologio {
 	 * Runs on plugin activation.
 	 */
 	public static function on_plugin_activation() {
-
 		self::check_plugin_dependencies();
 	}
 
