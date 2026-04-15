@@ -1,6 +1,3 @@
-# Build files
-build/
-
 # Mac system files
 .DS_Store
 .AppleDouble
@@ -9,8 +6,9 @@ build/
 # Deploy to dev
 /deploy/
 
-# Composer dependencies
-prefixed/vendor/
+# Dependencies
+prefixed/
+node_modules/
 
 # Environment files
 .env
@@ -18,9 +16,9 @@ prefixed/vendor/
 # Composer auth files
 auth.json
 
-# Remove zip file
+# Build files
+build/
 nvm-timologio.zip
-node_modules
 
 # PHPUnit and test artifacts
 coverage/
