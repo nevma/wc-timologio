@@ -1,16 +1,16 @@
-# .gitignore
+# Build files
+build/
 
-# Ignore .DS_Store files
+# Mac system files
 .DS_Store
-# Ignore Mac system files
 .AppleDouble
 .LSOverride
 
-#deploy to dev
+# Deploy to dev
 /deploy/
 
 # Composer dependencies
-/vendor/
+prefixed/vendor/
 
 # Environment files
 .env
@@ -18,11 +18,11 @@
 # Composer auth files
 auth.json
 
-#remove zip file
+# Remove zip file
 nvm-timologio.zip
 node_modules
 
 # PHPUnit and test artifacts
-/coverage/
+coverage/
 .phpunit.result.cache
 phpunit.xml.dist
