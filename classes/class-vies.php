@@ -51,8 +51,8 @@ class Vies {
 
 		wp_enqueue_script( 'jquery' );
 
-		$handle      = 'nvm-vat-vies';
-		$inline_js   = "
+		$handle    = 'nvm-vat-vies';
+		$inline_js = "
 			jQuery(function($){
 				var \$vat = $('#billing_vat');
 				if (!\$vat.length) { return; }
@@ -122,8 +122,8 @@ class Vies {
 	public function nvm_fetch_vat_details() {
 		check_ajax_referer( 'nvm_secure_nonce', 'security' );
 
-		$raw_vat   = isset( $_POST['vat_number'] ) ? sanitize_text_field( wp_unslash( $_POST['vat_number'] ) ) : '';
-		$fallback  = isset( $_POST['billing_country'] ) ? sanitize_text_field( wp_unslash( $_POST['billing_country'] ) ) : '';
+		$raw_vat  = isset( $_POST['vat_number'] ) ? sanitize_text_field( wp_unslash( $_POST['vat_number'] ) ) : '';
+		$fallback = isset( $_POST['billing_country'] ) ? sanitize_text_field( wp_unslash( $_POST['billing_country'] ) ) : '';
 
 		if ( empty( $raw_vat ) ) {
 			wp_send_json_error( array( 'message' => __( 'VAT number not provided.', 'nvm' ) ) );
@@ -143,15 +143,15 @@ class Vies {
 
 			wp_send_json_success(
 				array(
-					'valid'       => true,
-					'countryCode' => $result['countryCode'],
-					'vatNumber'   => $result['vatNumber'],
-					'name'        => $result['name'],
-					'address'     => $result['address'],
+					'valid'         => true,
+					'countryCode'   => $result['countryCode'],
+					'vatNumber'     => $result['vatNumber'],
+					'name'          => $result['name'],
+					'address'       => $result['address'],
 					'address_line1' => $address_lines['line1'],
-					'city'        => $address_lines['city'],
-					'postcode'    => $address_lines['postcode'],
-					'raw'         => $result,
+					'city'          => $address_lines['city'],
+					'postcode'      => $address_lines['postcode'],
+					'raw'           => $result,
 				)
 			);
 		}
@@ -218,11 +218,14 @@ class Vies {
 		}
 
 		try {
-			$client = new \SoapClient( 'https://ec.europa.eu/taxation_customs/vies/checkVatService.wsdl', array(
-				'exceptions' => true,
-				'connection_timeout' => 6,
-				'cache_wsdl' => WSDL_CACHE_BOTH,
-			) );
+			$client = new \SoapClient(
+				'https://ec.europa.eu/taxation_customs/vies/checkVatService.wsdl',
+				array(
+					'exceptions'         => true,
+					'connection_timeout' => 6,
+					'cache_wsdl'         => WSDL_CACHE_BOTH,
+				)
+			);
 
 			$response = $client->checkVat(
 				array(
@@ -269,9 +272,9 @@ class Vies {
 	 * @return array{line1:string,city:string,postcode:string}
 	 */
 	public function nvm_split_vies_address( $address ) {
-		$line1   = '';
-		$city    = '';
-		$post    = '';
+		$line1 = '';
+		$city  = '';
+		$post  = '';
 
 		$parts = preg_split( "/\r\n|\n|\r/", (string) $address );
 		$parts = array_values( array_filter( array_map( 'trim', $parts ) ) );
@@ -290,9 +293,9 @@ class Vies {
 		}
 
 		return array(
-			'line1'   => $line1,
-			'city'    => $city,
-			'postcode'=> $post,
+			'line1'    => $line1,
+			'city'     => $city,
+			'postcode' => $post,
 		);
 	}
 }

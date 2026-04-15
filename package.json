@@ -4,6 +4,9 @@
 	"description": "WooCommerce Plugin for Timologio",
 	"license": "GPL-2.0-or-later",
 	"scripts": {
+		"start": "wp-env start",
+		"stop": "wp-env stop",
+		"destroy": "wp-env destroy",
 		"php:lint": "composer-runner lint",
 		"php:fix": "composer-runner fix",
 		"php:compat": "composer-runner compat",
@@ -18,19 +21,20 @@
 		"watch": "composer dumpautoload -o && grunt watch:all"
 	},
 	"devDependencies": {
+		"@wordpress/env": "^10.39.0",
 		"@woocommerce/eslint-plugin": "^2.3.0",
-		"@wordpress/eslint-plugin": "^22.0.0",
-		"@wordpress/stylelint-config": "^23.6.0",
-		"eslint": "^9.17.0",
-		"grunt": "^1.6.1",
-		"grunt-contrib-clean": "^2.0.0",
+		"@wordpress/eslint-plugin": "^22.22.0",
+		"@wordpress/stylelint-config": "^23.36.0",
+		"eslint": "^9.39.4",
+		"grunt": "^1.6.2",
+		"grunt-contrib-clean": "^2.0.1",
 		"grunt-contrib-compress": "^2.0.0",
 		"grunt-contrib-copy": "^1.0.0",
 		"grunt-contrib-watch": "^1.1.0",
 		"node-composer-runner": "^0.4.0",
-		"stylelint": "^16.12.0"
+		"stylelint": "^16.26.1"
 	},
 	"dependencies": {
-		"@wordpress/interactivity": "^6.15.0"
+		"@wordpress/interactivity": "^6.44.0"
 	}
 }

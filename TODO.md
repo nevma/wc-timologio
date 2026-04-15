@@ -30,10 +30,10 @@
 - [x] Remove "(προαιρετικό)" optional label from fields ✅
 - [x] Clean console output (removed debug logging) ✅
 - [x] Add loading indicator during VAT lookup ✅
-- [ ] Show tooltip/help text explaining what ΑΦΜ is
-- [ ] Improve error messages (Greek translations)
-- [ ] Add "retry" button if AADE lookup fails
-- [ ] Make fields readonly after auto-fill (with option to edit)
+- [x] Show tooltip/help text explaining what ΑΦΜ is ✅
+- [x] Improve error messages (Greek translations) ✅
+- [x] Add "retry" button if AADE lookup fails ✅
+- [x] Make fields readonly after auto-fill (with option to edit) ✅
 
 ### 5. Performance Optimization
 

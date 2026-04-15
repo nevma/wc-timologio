@@ -87,37 +87,90 @@ class Aade {
 			?>
 			<script type="text/javascript">
 				jQuery(document).ready(function($) {
-					$('#billing_vat').on('focusout', function() {
-						var vatNumber = $(this).val();
+					var vatLookupRequest = null;
+
+					function showVatMessage(message, type, retryCallback) {
+						var $vatField = $('#billing_vat');
+						var $container = $vatField.closest('.form-row');
+
+						$('.nvm-vat-message').remove();
+
+						var $msg = $('<div class="nvm-vat-message ' + type + '">' + message + '</div>');
+
+						if (type === 'error' && retryCallback) {
+							var $retryBtn = $('<button type="button" class="nvm-retry-btn">Δοκιμή ξανά</button>');
+							$retryBtn.on('click', function(e) {
+								e.preventDefault();
+								retryCallback();
+							});
+							$msg.append($retryBtn);
+						}
+
+						$container.append($msg);
+
+						if (type === 'success') {
+							setTimeout(function() {
+								$msg.fadeOut(500, function() { $msg.remove(); });
+							}, 8000);
+						}
+					}
+
+					function performVatLookup() {
+						var vatNumber = $('#billing_vat').val();
 
 						var numericVat = vatNumber.replace(/\D/g, '');
 						if (numericVat.length < 7) {
-							return; // Stop the execution if the condition is not met
+							return;
 						}
 
-						if (vatNumber) {
-							$.ajax({
-								url: '<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>',
-								type: 'POST',
-								data: {
-									action: 'fetch_vat_details',
-									vat_number: vatNumber,
-									security: '<?php echo esc_js( $ajax_nonce ); ?>'
-								},
-								success: function(response) {
-									if (response.success) {
-										$('#billing_irs').val(response.data.doy);
-										$('#billing_company').val(response.data.epwnymia);
-										$('#billing_activity').val(response.data.drastiriotita);
-										$('#billing_address_1').val(response.data.address);
-										$('#billing_country').val(response.data.country);
-										$('#billing_city').val(response.data.city);
-										$('#billing_postcode').val(response.data.postcode);
-									} else {
-										alert('Invalid VAT number or unable to fetch details.');
-									}
+						if (vatLookupRequest) {
+							vatLookupRequest.abort();
+						}
+
+						showVatMessage('Αναζήτηση...', 'loading');
+
+						vatLookupRequest = $.ajax({
+							url: '<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>',
+							type: 'POST',
+							data: {
+								action: 'fetch_vat_details',
+								vat_number: vatNumber,
+								security: '<?php echo esc_js( $ajax_nonce ); ?>'
+							},
+							success: function(response) {
+								if (response.success) {
+									$('#billing_irs').val(response.data.doy);
+									$('#billing_company').val(response.data.epwnymia);
+									$('#billing_activity').val(response.data.drastiriotita);
+									$('#billing_address_1').val(response.data.address);
+									$('#billing_country').val(response.data.country);
+									$('#billing_city').val(response.data.city);
+									$('#billing_postcode').val(response.data.postcode);
+
+									$('#billing_vat').prop('readonly', true).addClass('nvm-autofilled');
+									$('#billing_company').prop('readonly', true).addClass('nvm-autofilled');
+									$('#billing_activity').prop('readonly', true).addClass('nvm-autofilled');
+									$('#billing_address_1').prop('readonly', true).addClass('nvm-autofilled');
+
+									showVatMessage('Επιτυχής ανάκτηση στοιχείων!', 'success');
+								} else {
+									var errorMsg = response.data || 'Αδύνατη η ανάκτηση στοιχείων.';
+									showVatMessage(errorMsg, 'error', performVatLookup);
 								}
-							});
+							},
+							error: function(xhr, status, error) {
+								if (status !== 'abort') {
+									showVatMessage('Σφάλμα σύνδεσης. Παρακαλώ δοκιμάστε ξανά.', 'error', performVatLookup);
+								}
+							}
+						});
+					}
+
+					$('#billing_vat').on('focusout', function() {
+						var vatNumber = $(this).val();
+						var numericVat = vatNumber.replace(/\D/g, '');
+						if (numericVat.length >= 7 && !$(this).prop('readonly')) {
+							performVatLookup();
 						}
 					});
 				});
@@ -259,9 +312,6 @@ class Aade {
 		// Navigate to the element using XPath
 		$xml_elements = $xml->xpath( $xpathQuery );
 
-		// Navigate to the element using XPath
-		$xml_elements = $xml->xpath( $xpathQuery );
-
 		if ( ! empty( $xml_elements ) ) {
 			return (string) $xml_elements[0];
 		}
@@ -281,7 +331,6 @@ class Aade {
 	 */
 	public function check_for_valid_vat_aade( $vat_id, $country = null ) {
 		$transient_key = "{$vat_id}_nvm_aade_check";
-		$result        = delete_transient( $transient_key );
 		$result        = get_transient( $transient_key );
 		$username      = get_option( 'timologio_aade_user' );
 		$password      = get_option( 'timologio_aade_pass' );

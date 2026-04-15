@@ -4,7 +4,8 @@
 	<arg name="extensions" value="php"/>
 	<arg name="cache"/>
 	<ini name="memory_limit" value="256M"/>
-	<arg name="basepath" value="./"/>
+	<arg name="basepath" value="."/>
+	<arg name="colors"/>
 	<arg name="parallel" value="20"/>
 	<arg value="ps"/>
 	<file>.</file>
@@ -14,5 +15,7 @@
 		<exclude name="WordPress.Files.FileName.NotHyphenatedLowercase"/>
 	</rule>
 	<exclude-pattern>/node_modules/*</exclude-pattern>
-	<exclude-pattern>/vendor/*</exclude-pattern>
+	<exclude-pattern>/prefixed/vendor/*</exclude-pattern>
+	<exclude-pattern>/build/*</exclude-pattern>
+	<exclude-pattern>/tests/*</exclude-pattern>
 </ruleset>

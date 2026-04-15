@@ -12,14 +12,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	die( 'We\'re sorry, but you cannot directly access this file.' );
 }
 
-// other plugins
-// expert
-// billing_vat_id
-// billing_tax_office
-// billing_company
-// billing_activity
-
-
 /**
  * Manages WooCommerce checkout customization for Greek invoices and receipts.
  *
@@ -51,25 +43,43 @@ class Checkout {
 	 */
 	private $required_timologio_keys;
 
+	private $tax_offices;
+
 	/**
 	 * Constructor.
 	 */
 	public function __construct() {
 		$this->required_timologio_fields = array(
 			'billing_vat'      => __( 'ΑΦΜ', 'nevma' ),
-			'billing_irs'      => __( 'ΔΟΥ', 'nevma' ),
+			'billing_irs_id'   => __( 'ΔΟΥ', 'nevma' ),
 			'billing_company'  => __( 'Επωνυμία εταιρίας', 'nevma' ),
 			'billing_activity' => __( 'Δραστηριότητα', 'nevma' ),
 		);
 
 		$this->required_timologio_keys = array(
 			'billing_vat',
-			'billing_irs',
+			'billing_irs_id',
 			'billing_company',
 			'billing_activity',
 		);
 
+		$this->load_tax_offices();
 		$this->register_hooks();
+	}
+
+	/**
+	 * Load tax offices from JSON file.
+	 */
+	private function load_tax_offices() {
+		$file_path = \Nvm\Timologio::$plugin_dir . 'data/tax-offices.json';
+		if ( file_exists( $file_path ) ) {
+			$json_data         = file_get_contents( $file_path );
+			$this->tax_offices = json_decode( $json_data, true );
+			// Sort alphabetically by name while preserving keys.
+			asort( $this->tax_offices, SORT_LOCALE_STRING );
+		} else {
+			$this->tax_offices = array();
+		}
 	}
 
 	/**
@@ -87,7 +97,7 @@ class Checkout {
 
 		add_action( 'woocommerce_init', array( $this, 'block_checkout' ) );
 		add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( $this, 'save_block_checkout_fields' ), 10, 2 );
-		add_action( 'woocommerce_store_api_validate_add_to_cart', array( $this, 'validate_block_checkout_fields' ) );
+		add_filter( 'woocommerce_store_api_checkout_validate_fields', array( $this, 'validate_block_checkout_fields' ), 10, 3 );
 		add_action( 'woocommerce_blocks_enqueue_checkout_block_scripts_after', array( $this, 'enqueue_block_interactivity' ) );
 	}
 
@@ -117,8 +127,9 @@ class Checkout {
 			'nvm-checkout-fallback',
 			'nvmCheckoutData',
 			array(
-				'ajax_url'   => admin_url( 'admin-ajax.php' ),
-				'ajax_nonce' => wp_create_nonce( 'nvm_secure_nonce' ),
+				'ajax_url'    => admin_url( 'admin-ajax.php' ),
+				'ajax_nonce'  => wp_create_nonce( 'nvm_secure_nonce' ),
+				'tax_offices' => $this->tax_offices,
 			)
 		);
 	}
@@ -151,36 +162,44 @@ class Checkout {
 		// Define default values for Timologio fields.
 		$billing_defaults = array(
 			'billing_vat'      => WC()->checkout->get_value( 'billing_vat' ),
-			'billing_irs'      => WC()->checkout->get_value( 'billing_irs' ),
+			'billing_irs_id'   => WC()->checkout->get_value( 'billing_irs_id' ),
 			'billing_company'  => WC()->checkout->get_value( 'billing_company' ),
 			'billing_activity' => WC()->checkout->get_value( 'billing_activity' ),
 		);
 
+		// Prepare tax office options for dropdown.
+		$tax_office_options = array( '' => __( 'Επιλέξτε ΔΟΥ', 'nevma' ) );
+		if ( ! empty( $this->tax_offices ) ) {
+			foreach ( $this->tax_offices as $id => $name ) {
+				$tax_office_options[ $id ] = $name;
+			}
+		}
+
 		// Add additional fields for Timologio (invoice).
 		$timologia_fields = array(
 			'billing_vat'      => $this->get_field_config(
-				__( 'ΑΦΜ', 'nevma' ),
-				array( 'form-row-first' ),
-				28,
-				$billing_defaults['billing_vat']
-			),
-			'billing_irs'      => $this->get_field_config(
-				__( 'ΔΟΥ', 'nevma' ),
-				array( 'form-row-last' ),
-				29,
-				$billing_defaults['billing_irs']
+				__( 'ΑΦΜ', 'nevma' )
 			),
 			'billing_company'  => $this->get_field_config(
 				__( 'Επωνυμία Εταιρίας', 'nevma' ),
 				array( 'form-row-wide' ),
-				30,
+				29,
 				$billing_defaults['billing_company']
 			),
 			'billing_activity' => $this->get_field_config(
 				__( 'Δραστηριότητα', 'nevma' ),
 				array( 'form-row-wide' ),
-				31,
+				30,
 				$billing_defaults['billing_activity']
+			),
+			'billing_irs_id'   => array(
+				'label'    => __( 'ΔΟΥ', 'nevma' ),
+				'required' => false,
+				'type'     => 'select',
+				'class'    => array( 'form-row-wide', 'form-row', 'timologio' ),
+				'options'  => $tax_office_options,
+				'priority' => 31,
+				'default'  => $billing_defaults['billing_irs_id'],
 			),
 		);
 
@@ -219,14 +238,14 @@ class Checkout {
 	 *
 	 * @return array
 	 */
-	private function get_field_config( $label, $css_class = array(), $priority = 28, $default = '' ) {
+	private function get_field_config( $label, $css_class = array(), $priority = 28, $default = '', $description = '' ) {
 		$pre_class = array( 'form-row', 'timologio' );
 
 		if ( ! empty( $css_class ) ) {
 			$pre_class = array_merge( $css_class, $pre_class );
 		}
 
-		return array(
+		$config = array(
 			'label'    => $label,
 			'required' => false,
 			'type'     => 'text',
@@ -234,6 +253,12 @@ class Checkout {
 			'priority' => $priority,
 			'default'  => $default,
 		);
+
+		if ( ! empty( $description ) ) {
+			$config['description'] = $description;
+		}
+
+		return $config;
 	}
 
 	/**
@@ -298,6 +323,10 @@ class Checkout {
 			$value = $order->get_meta( $meta_key );
 
 			if ( ! empty( $value ) ) {
+				// For billing_irs_id, show the tax office name instead of the ID.
+				if ( 'billing_irs_id' === $meta_key && isset( $this->tax_offices[ $value ] ) ) {
+					$value = $this->tax_offices[ $value ] . ' (' . $value . ')';
+				}
 				printf( '<p><strong>%s:</strong> %s</p>', esc_html( $label ), esc_html( $value ) );
 			}
 		}
@@ -318,6 +347,10 @@ class Checkout {
 			$value = $order->get_meta( $meta_key );
 
 			if ( ! empty( $value ) ) {
+				// For billing_irs_id, show the tax office name instead of the ID.
+				if ( 'billing_irs_id' === $meta_key && isset( $this->tax_offices[ $value ] ) ) {
+					$value = $this->tax_offices[ $value ] . ' (' . $value . ')';
+				}
 				printf( '<p><strong>%s:</strong> %s</p>', esc_html( $label ), esc_html( $value ) );
 			}
 		}
@@ -331,6 +364,10 @@ class Checkout {
 				$user_value = get_user_meta( $user_id, $meta_key, true );
 
 				if ( ! empty( $user_value ) ) {
+					// For billing_irs_id, show the tax office name instead of the ID.
+					if ( 'billing_irs_id' === $meta_key && isset( $this->tax_offices[ $user_value ] ) ) {
+						$user_value = $this->tax_offices[ $user_value ] . ' (' . $user_value . ')';
+					}
 					printf( '<p><strong>%s:</strong> %s</p>', esc_html( $label ), esc_html( $user_value ) );
 				}
 			}
@@ -340,25 +377,23 @@ class Checkout {
 	/**
 	 * Validate block checkout fields.
 	 *
-	 * @param array $errors Array of errors.
-	 * @return void
+	 * @param \WP_Error      $errors  The errors object.
+	 * @param \WP_REST_Request $request The request object.
+	 * @return \WP_Error The errors object.
 	 */
-	public function validate_block_checkout_fields( $errors ) {
-		// Get the checkout data from the request
-		$request_data = $_POST;
+	public function validate_block_checkout_fields( $errors, $request ) {
+		$extensions = $request->get_param( 'extensions' );
 
-		// Check if timologio is requested
-		if ( isset( $request_data['extensions']['nvm/invoice_or_timologio'] ) && $request_data['extensions']['nvm/invoice_or_timologio'] ) {
-			// Validate required fields
+		if ( ! empty( $extensions['nvm/invoice_or_timologio'] ) ) {
 			$required_fields = array(
 				'nvm/billing_vat'      => __( 'ΑΦΜ', 'nevma' ),
-				'nvm/billing_irs'      => __( 'ΔΟΥ', 'nevma' ),
+				'nvm/billing_irs_id'   => __( 'ΔΟΥ', 'nevma' ),
 				'nvm/billing_company'  => __( 'Επωνυμία εταιρίας', 'nevma' ),
 				'nvm/billing_activity' => __( 'Δραστηριότητα', 'nevma' ),
 			);
 
 			foreach ( $required_fields as $field_key => $field_label ) {
-				if ( empty( $request_data['extensions'][ $field_key ] ) ) {
+				if ( empty( $extensions[ $field_key ] ) ) {
 					$errors->add(
 						'required_' . $field_key,
 						sprintf( __( 'Please fill in the %s field.', 'nevma' ), esc_html( $field_label ) )
@@ -366,6 +401,8 @@ class Checkout {
 				}
 			}
 		}
+
+		return $errors;
 	}
 
 	/**
@@ -390,7 +427,7 @@ class Checkout {
 		// Save timologio fields
 		$fields_to_save = array(
 			'nvm/billing_vat'      => 'billing_vat',
-			'nvm/billing_irs'      => 'billing_irs',
+			'nvm/billing_irs_id'   => 'billing_irs_id',
 			'nvm/billing_company'  => 'billing_company',
 			'nvm/billing_activity' => 'billing_activity',
 		);
@@ -414,12 +451,12 @@ class Checkout {
 
 		woocommerce_register_additional_checkout_field(
 			array(
-				'id'         => 'nvm/invoice_or_timologio',
-				'label'      => __( 'Απόδειξη ή Τιμολόγιο', 'nevma' ),
-				'location'   => 'contact',
-				'type'       => 'checkbox',
+				'id'            => 'nvm/invoice_or_timologio',
+				'label'         => __( 'Απόδειξη ή Τιμολόγιο', 'nevma' ),
+				'location'      => 'contact',
+				'type'          => 'checkbox',
 				'optionalLabel' => __( 'Απόδειξη ή Τιμολόγιο', 'nevma' ),
-				'attributes' => array(
+				'attributes'    => array(
 					'data-nvm' => 'nvm-checkbox',
 				),
 			)
@@ -428,26 +465,13 @@ class Checkout {
 		woocommerce_register_additional_checkout_field(
 			array(
 				'id'            => 'nvm/billing_vat',
-				'label'         => __( 'ΑΦΜ', 'nevma' ),
+				'label'         => __( 'ΑΦΜ (Αρ. Φορολογικού Μητρώου)', 'nevma' ),
+				'helpText'      => __( 'Αριθμός Φορολογικού Μητρώου (VAT number)', 'nevma' ),
 				'location'      => 'contact',
 				'type'          => 'text',
 				'optionalLabel' => __( 'ΑΦΜ', 'nevma' ),
 				'attributes'    => array(
-					'data-nvm'            => 'nvm-first-row timologio',
-				),
-				'show_in_order' => true,
-			)
-		);
-
-		woocommerce_register_additional_checkout_field(
-			array(
-				'id'            => 'nvm/billing_irs',
-				'label'         => __( 'ΔΟΥ', 'nevma' ),
-				'location'      => 'contact',
-				'type'          => 'text',
-				'optionalLabel' => __( 'ΔΟΥ', 'nevma' ),
-				'attributes'    => array(
-					'data-nvm'            => 'nvm-last-row timologio',
+					'data-nvm' => 'timologio',
 				),
 				'show_in_order' => true,
 			)
@@ -459,9 +483,9 @@ class Checkout {
 				'label'         => __( 'Επωνυμία εταιρίας', 'nevma' ),
 				'location'      => 'contact',
 				'type'          => 'text',
-				'optionalLabel' =>  __( 'Επωνυμία εταιρίας', 'nevma' ),
+				'optionalLabel' => __( 'Επωνυμία εταιρίας', 'nevma' ),
 				'attributes'    => array(
-					'data-nvm'            => 'timologio',
+					'data-nvm' => 'timologio',
 				),
 				'show_in_order' => true,
 			)
@@ -475,7 +499,33 @@ class Checkout {
 				'type'          => 'text',
 				'optionalLabel' => __( 'Δραστηριότητα', 'nevma' ),
 				'attributes'    => array(
-					'data-nvm'            => 'timologio',
+					'data-nvm' => 'timologio',
+				),
+				'show_in_order' => true,
+			)
+		);
+
+		// Prepare tax office options for block checkout.
+		$tax_office_options = array();
+		if ( ! empty( $this->tax_offices ) ) {
+			foreach ( $this->tax_offices as $id => $name ) {
+				$tax_office_options[] = array(
+					'value' => $id,
+					'label' => $name,
+				);
+			}
+		}
+
+		woocommerce_register_additional_checkout_field(
+			array(
+				'id'            => 'nvm/billing_irs_id',
+				'label'         => __( 'ΔΟΥ', 'nevma' ),
+				'location'      => 'contact',
+				'type'          => 'select',
+				'options'       => $tax_office_options,
+				'optionalLabel' => __( 'ΔΟΥ', 'nevma' ),
+				'attributes'    => array(
+					'data-nvm' => 'timologio',
 				),
 				'show_in_order' => true,
 			)
