@@ -94,6 +94,48 @@
 	background-color: #f8d7da;
 	border: 1px solid #f5c6cb;
 	color: #721c24;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+}
+
+/* Retry button styling */
+.nvm-retry-btn {
+	background-color: #721c24;
+	color: #fff;
+	border: none;
+	padding: 0.4rem 0.8rem;
+	border-radius: 4px;
+	cursor: pointer;
+	font-size: 0.85rem;
+	margin-left: auto;
+	transition: background-color 0.2s ease;
+}
+
+.nvm-retry-btn:hover {
+	background-color: #5a1a1e;
+}
+
+/* Auto-filled readonly fields */
+.nvm-autofilled {
+	background-color: #f0f0f0 !important;
+	cursor: not-allowed;
+	opacity: 0.8;
+}
+
+.nvm-autofilled:focus {
+	outline: 2px solid #3498db;
+	outline-offset: 2px;
+}
+
+/* Edit hint message */
+.nvm-edit-hint {
+	display: block;
+	font-size: 0.75rem;
+	color: #666;
+	margin-top: 0.25rem;
+	font-style: italic;
 }
 
 .nvm-vat-message.fade-out {

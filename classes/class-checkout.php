@@ -162,7 +162,9 @@ class Checkout {
 				__( 'ΑΦΜ', 'nevma' ),
 				array( 'form-row-first' ),
 				28,
-				$billing_defaults['billing_vat']
+				$billing_defaults['billing_vat'],
+				/* translators: %s: link to tax authority website */
+				__( 'Αριθμός Φορολογικού Μητρώου. Επιβεβαιώνεται αυτόματα από την ΑΑΔΕ.', 'nevma' )
 			),
 			'billing_irs'      => $this->get_field_config(
 				__( 'ΔΟΥ', 'nevma' ),
@@ -212,28 +214,35 @@ class Checkout {
 	/**
 	 * Get field configuration for billing fields.
 	 *
-	 * @param string $label     The field label.
-	 * @param array  $css_class Additional CSS classes for the field.
-	 * @param int    $priority  The field priority.
-	 * @param mixed  $default   The default value for the field.
+	 * @param string      $label     The field label.
+	 * @param array       $css_class Additional CSS classes for the field.
+	 * @param int        $priority  The field priority.
+	 * @param mixed      $default   The default value for the field.
+	 * @param string|null $description Optional field description/tooltip.
 	 *
 	 * @return array
 	 */
-	private function get_field_config( $label, $css_class = array(), $priority = 28, $default = '' ) {
+	private function get_field_config( $label, $css_class = array(), $priority = 28, $default = '', $description = null ) {
 		$pre_class = array( 'form-row', 'timologio' );
 
 		if ( ! empty( $css_class ) ) {
 			$pre_class = array_merge( $css_class, $pre_class );
 		}
 
-		return array(
+		$config = array(
 			'label'    => $label,
 			'required' => false,
-			'type'     => 'text',
-			'class'    => $pre_class,
+			'type'    => 'text',
+			'class'   => $pre_class,
 			'priority' => $priority,
-			'default'  => $default,
+			'default' => $default,
 		);
+
+		if ( null !== $description ) {
+			$config['description'] = $description;
+		}
+
+		return $config;
 	}
 
 	/**
@@ -432,8 +441,9 @@ class Checkout {
 				'location'      => 'contact',
 				'type'          => 'text',
 				'optionalLabel' => __( 'ΑΦΜ', 'nevma' ),
-				'attributes'    => array(
-					'data-nvm'            => 'nvm-first-row timologio',
+				'description'  => __( 'Αριθμός Φορολογικού Μητρώου. Επιβεβαιώνεται αυτόματα από την ΑΑΔΕ.', 'nevma' ),
+				'attributes'  => array(
+					'data-nvm'     => 'nvm-first-row timologio',
 				),
 				'show_in_order' => true,
 			)

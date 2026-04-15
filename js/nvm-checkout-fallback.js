@@ -19,7 +19,7 @@
 	}
 
 	// Show success/error message below VAT input
-	function showMessage(container, message, type) {
+	function showMessage(container, message, type, onRetry) {
 		// Remove any existing messages
 		const existingMessage = container.querySelector('.nvm-vat-message');
 		if (existingMessage) {
@@ -31,18 +31,32 @@
 		messageEl.className = `nvm-vat-message ${type}`;
 		messageEl.textContent = message;
 
+		// Add retry button if function provided
+		if (type === 'error' && typeof onRetry === 'function') {
+			const retryBtn = document.createElement('button');
+			retryBtn.className = 'nvm-retry-btn';
+			retryBtn.textContent = 'Δοκιμή ξανά';
+			retryBtn.addEventListener('click', function (e) {
+				e.preventDefault();
+				onRetry();
+			});
+			messageEl.appendChild(retryBtn);
+		}
+
 		// Insert after the input container
 		container.parentNode.insertBefore(messageEl, container.nextSibling);
 
-		// Auto-dismiss after 5 seconds
-		setTimeout(() => {
-			messageEl.classList.add('fade-out');
+		// Auto-dismiss after 8 seconds for success (longer to read)
+		if (type === 'success') {
 			setTimeout(() => {
-				if (messageEl.parentNode) {
-					messageEl.remove();
-				}
-			}, 500); // Match fade-out animation duration
-		}, 5000);
+				messageEl.classList.add('fade-out');
+				setTimeout(() => {
+					if (messageEl.parentNode) {
+						messageEl.remove();
+					}
+				}, 500);
+			}, 8000);
+		}
 	}
 
 	// Detect VAT type: AADE (Greek) or VIES (EU)
@@ -50,9 +64,6 @@
 		const cleaned = vat.trim().toUpperCase();
 
 		// Greek VAT patterns (for AADE) - Check FIRST for Greek VAT
-		// 1. Pure 9 digits: 106550454
-		// 2. EL + 9 digits: EL106550454
-		// 3. GR + 9 digits: GR106550454
 		const greekPatterns = [
 			/^(\d{9})$/, // 9 digits
 			/^EL(\d{9})$/, // EL + 9 digits
@@ -65,7 +76,7 @@
 					isValid: true,
 					type: "aade",
 					country: "GR",
-					cleanVat: cleaned.replace(/^(EL|GR)/, ""), // Remove prefix
+					cleanVat: cleaned.replace(/^(EL|GR)/, ""),
 				};
 			}
 		}
@@ -76,7 +87,6 @@
 
 		if (euMatch) {
 			const country = euMatch[1];
-			// Exclude Greek codes from VIES (they use AADE)
 			if (country !== "EL" && country !== "GR") {
 				return {
 					isValid: true,
@@ -87,7 +97,6 @@
 			}
 		}
 
-		// Invalid format
 		return {
 			isValid: false,
 			type: null,
@@ -96,15 +105,216 @@
 		};
 	}
 
-	// Wait for DOM to be ready
+	// Store current VAT lookup context for retry
+	let currentVatInfo = null;
+	let currentVatInput = null;
+
+	// Perform VAT lookup AJAX call
+	function performVatLookup(vatInfo, inputContainer, onComplete) {
+		const ajaxUrl =
+			typeof nvmCheckoutData !== "undefined" ? nvmCheckoutData.ajax_url : "";
+		const ajaxNonce =
+			typeof nvmCheckoutData !== "undefined"
+				? nvmCheckoutData.ajax_nonce
+				: "";
+
+		if (!ajaxUrl || !ajaxNonce) {
+			return;
+		}
+
+		// Add loading class to show spinner
+		if (inputContainer) {
+			inputContainer.classList.add('nvm-vat-loading');
+		}
+
+		// Make AJAX request
+		const formData = new FormData();
+		formData.append("action", "fetch_vat_details");
+		formData.append("vat_number", vatInfo.cleanVat);
+		formData.append("vat_type", vatInfo.type);
+		formData.append("country", vatInfo.country);
+		formData.append("security", ajaxNonce);
+
+		fetch(ajaxUrl, {
+			method: "POST",
+			body: formData,
+		})
+			.then((response) => response.json())
+			.then((data) => {
+				// Remove loading class
+				if (inputContainer) {
+					inputContainer.classList.remove('nvm-vat-loading');
+				}
+
+				if (onComplete) {
+					onComplete(data);
+				}
+			})
+			.catch((error) => {
+				// Remove loading class on error
+				if (inputContainer) {
+					inputContainer.classList.remove('nvm-vat-loading');
+				}
+
+				// Show error message for network/fetch errors
+				if (inputContainer) {
+					const retryLookup = function () {
+						if (currentVatInfo && currentVatInput) {
+							const container = currentVatInput.closest('.wc-block-components-text-input');
+							performVatLookup(currentVatInfo, container, handleVatResponse);
+						}
+					};
+					showMessage(inputContainer, 'Σφάλμα σύνδεσης. Παρακαλώ δοκιμάστε ξανά.', 'error', retryLookup);
+				}
+			});
+	}
+
+	// Handle VAT response
+	function handleVatResponse(data) {
+		const inputContainer = currentVatInput.closest('.wc-block-components-text-input');
+
+		if (!inputContainer) {
+			return;
+		}
+
+		// Retry lookup function
+		const retryLookup = function () {
+			if (currentVatInfo && currentVatInput) {
+				const container = currentVatInput.closest('.wc-block-components-text-input');
+				performVatLookup(currentVatInfo, container, handleVatResponse);
+			}
+		};
+
+		if (data.success) {
+			// Helper function to find and update field
+			function updateField(selectors, value) {
+				if (!value) return;
+
+				for (const selector of selectors) {
+					const input = document.querySelector(selector);
+					if (input) {
+						setReactValue(input, value);
+						// Make field readonly after auto-fill
+						input.readOnly = true;
+						input.classList.add('nvm-autofilled');
+						return true;
+					}
+				}
+				return false;
+			}
+
+			// Update company name field
+			updateField(
+				[
+					"#contact-nvm-billing_company",
+					'input[id*="billing_company"]',
+					'input[name*="billing_company"]',
+				],
+				data.data.epwnymia
+			);
+
+			// Update IRS/DOY field
+			updateField(
+				[
+					"#contact-nvm-billing_irs",
+					'input[id*="billing_irs"]',
+					'input[name*="billing_irs"]',
+				],
+				data.data.doy
+			);
+
+			// Update activity field
+			const activity = Array.isArray(data.data.drastiriotita)
+				? data.data.drastiriotita.join(", ")
+				: data.data.drastiriotita;
+			updateField(
+				[
+					"#contact-nvm-billing_activity",
+					'input[id*="billing_activity"]',
+					'input[name*="billing_activity"]',
+				],
+				activity
+			);
+
+			// Update address fields
+			const addressInput = document.querySelector('input[name="billing_address_1"]');
+			if (addressInput && data.data.address) {
+				setReactValue(addressInput, data.data.address);
+			}
+
+			const cityInput = document.querySelector('input[name="city"]');
+			if (cityInput && data.data.city) {
+				setReactValue(cityInput, data.data.city);
+			}
+
+			const postcodeInput = document.querySelector('input[name="postcode"]');
+			if (postcodeInput && data.data.postcode) {
+				setReactValue(postcodeInput, data.data.postcode);
+			}
+
+			const countryInput = document.querySelector('select[name="country"]');
+			if (countryInput && data.data.country) {
+				countryInput.value = data.data.country;
+				countryInput.dispatchEvent(new Event("change", { bubbles: true }));
+				countryInput.dispatchEvent(new Event("input", { bubbles: true }));
+			}
+
+			// Add click-to-edit for autofilled fields
+			function addClickToEdit(selector) {
+				const input = document.querySelector(selector);
+				if (input && input.value) {
+					input.readOnly = true;
+					input.classList.add('nvm-autofilled');
+					input.addEventListener('click', function() {
+						if (this.readOnly) {
+							this.readOnly = false;
+							this.classList.remove('nvm-autofilled');
+							const msg = 'Κάντε κλικ για να επεξεργαστείτε';
+							const container = this.closest('.wc-block-components-text-input');
+							if (container && !container.querySelector('.nvm-edit-hint')) {
+								const hint = document.createElement('span');
+								hint.className = 'nvm-edit-hint';
+								hint.textContent = msg;
+								container.appendChild(hint);
+								setTimeout(() => hint.remove(), 3000);
+							}
+						}
+					});
+				}
+			}
+
+			addClickToEdit('input[name="billing_company"]');
+			addClickToEdit('input[name="billing_irs"]');
+			addClickToEdit('input[name="billing_activity"]');
+			addClickToEdit('input[name="billing_address_1"]');
+			addClickToEdit('input[name="city"]');
+			addClickToEdit('input[name="postcode"]');
+
+			// Show success message
+			const companyName = data.data.epwnymia || '';
+			const successMsg = companyName
+				? `Επιτυχής επαλήθευση ΑΦΜ: ${companyName}`
+				: 'Το ΑΦΜ επαληθεύτηκε επιτυχώς';
+			showMessage(inputContainer, successMsg, 'success');
+		} else {
+			// Show error message with retry button
+			const errorMsg = data.data && data.data.message
+				? data.data.message
+				: 'Μη έγκυρο ΑΦΜ ή αδυναμία ανάκτησης στοιχείων';
+			showMessage(inputContainer, errorMsg, 'error', retryLookup);
+		}
+	}
+
+	// Initialize VAT lookup
 	function initVatLookup() {
 		const vatInput = document.getElementById("contact-nvm-billing_vat");
 
 		if (!vatInput) {
-			// Try again after a short delay (for dynamic content)
 			setTimeout(initVatLookup, 500);
 			return;
 		}
+
+		currentVatInput = vatInput;
 
 		vatInput.addEventListener("focusout", function () {
 			const vatValue = this.value;
@@ -116,159 +326,14 @@
 				return;
 			}
 
-			// Get AJAX data
-			const ajaxUrl =
-				typeof nvmCheckoutData !== "undefined" ? nvmCheckoutData.ajax_url : "";
-			const ajaxNonce =
-				typeof nvmCheckoutData !== "undefined"
-					? nvmCheckoutData.ajax_nonce
-					: "";
+			// Store for retry
+			currentVatInfo = vatInfo;
 
-			if (!ajaxUrl || !ajaxNonce) {
-				return;
-			}
-
-			// Find the parent container for the loading spinner
+			// Get input container
 			const inputContainer = vatInput.closest('.wc-block-components-text-input');
 
-			// Add loading class to show spinner
-			if (inputContainer) {
-				inputContainer.classList.add('nvm-vat-loading');
-			}
-
 			// Make AJAX request
-			const formData = new FormData();
-			formData.append("action", "fetch_vat_details");
-			formData.append("vat_number", vatInfo.cleanVat);
-			formData.append("vat_type", vatInfo.type); // 'aade' or 'vies'
-			formData.append("country", vatInfo.country);
-			formData.append("security", ajaxNonce);
-
-			fetch(ajaxUrl, {
-				method: "POST",
-				body: formData,
-			})
-				.then((response) => response.json())
-				.then((data) => {
-					// Remove loading class
-					if (inputContainer) {
-						inputContainer.classList.remove('nvm-vat-loading');
-					}
-
-					if (data.success) {
-						// Helper function to find and update field
-						function updateField(selectors, value) {
-							if (!value) return;
-
-							for (const selector of selectors) {
-								const input = document.querySelector(selector);
-								if (input) {
-									// Use setReactValue to properly update React-controlled inputs
-									setReactValue(input, value);
-									return true;
-								}
-							}
-							return false;
-						}
-
-						// Update company name field
-						updateField(
-							[
-								"#contact-nvm-billing_company",
-								'input[id*="billing_company"]',
-								'input[name*="billing_company"]',
-							],
-							data.data.epwnymia
-						);
-
-						// Update IRS/DOY field
-						updateField(
-							[
-								"#contact-nvm-billing_irs",
-								'input[id*="billing_irs"]',
-								'input[name*="billing_irs"]',
-							],
-							data.data.doy
-						);
-
-						// Update activity field
-						const activity = Array.isArray(data.data.drastiriotita)
-							? data.data.drastiriotita.join(", ")
-							: data.data.drastiriotita;
-						updateField(
-							[
-								"#contact-nvm-billing_activity",
-								'input[id*="billing_activity"]',
-								'input[name*="billing_activity"]',
-							],
-							activity
-						);
-
-						// Update address fields using setReactValue
-						const addressInput = document.querySelector(
-							'input[name="billing_address_1"]'
-						);
-						if (addressInput && data.data.address) {
-							setReactValue(addressInput, data.data.address);
-							
-						}
-
-						const cityInput = document.querySelector('input[name="city"]');
-						if (cityInput && data.data.city) {
-							setReactValue(cityInput, data.data.city);
-							
-						}
-
-						const postcodeInput = document.querySelector(
-							'input[name="postcode"]'
-						);
-						if (postcodeInput && data.data.postcode) {
-							setReactValue(postcodeInput, data.data.postcode);
-							
-						}
-
-						const countryInput = document.querySelector(
-							'select[name="country"]'
-						);
-						if (countryInput && data.data.country) {
-							// For select elements, standard approach should work
-							countryInput.value = data.data.country;
-							countryInput.dispatchEvent(
-								new Event("change", { bubbles: true })
-							);
-							countryInput.dispatchEvent(new Event("input", { bubbles: true }));
-							
-						}
-
-					// Show success message
-					if (inputContainer) {
-						const companyName = data.data.epwnymia || '';
-						const successMsg = companyName
-							? `Επιτυχής επαλήθευση ΑΦΜ: ${companyName}`
-							: 'Το ΑΦΜ επαληθεύτηκε επιτυχώς';
-						showMessage(inputContainer, successMsg, 'success');
-					}
-				} else {
-					// Show error message
-					if (inputContainer) {
-						const errorMsg = data.data && data.data.message
-							? data.data.message
-							: 'Μη έγκυρο ΑΦΜ ή αδυναμία ανάκτησης στοιχείων';
-						showMessage(inputContainer, errorMsg, 'error');
-					}
-				}
-			})
-			.catch((error) => {
-				// Remove loading class on error
-				if (inputContainer) {
-					inputContainer.classList.remove('nvm-vat-loading');
-				}
-
-				// Show error message for network/fetch errors
-				if (inputContainer) {
-					showMessage(inputContainer, 'Σφάλμα σύνδεσης. Παρακαλώ δοκιμάστε ξανά.', 'error');
-				}
-			});
+			performVatLookup(vatInfo, inputContainer, handleVatResponse);
 		});
 	}
 
