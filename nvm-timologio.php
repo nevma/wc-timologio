@@ -242,7 +242,6 @@ class Timologio {
 	 * Runs on plugin activation.
 	 */
 	public static function on_plugin_activation() {
-		self::check_plugin_dependencies();
 	}
 
 	/**
