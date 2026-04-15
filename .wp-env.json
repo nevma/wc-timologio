@@ -15,6 +15,6 @@
 		"DISALLOW_FILE_EDIT": false
 	},
 	"lifecycleScripts": {
-		"afterStart": "wp-env run cli wp theme install storefront --activate --allow-root && wp-env run cli wp rewrite structure '/%postname%/' --hard"
-	}
+    "afterStart": "wp-env run cli wp theme install storefront --activate --allow-root && wp-env run cli wp rewrite structure '/%postname%/' --hard"
+  	}
 }

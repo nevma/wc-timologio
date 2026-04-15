@@ -21,7 +21,7 @@
 		"watch": "composer dumpautoload -o && grunt watch:all"
 	},
 	"devDependencies": {
-		"@wordpress/env": "^11.4.0",
+		"@wordpress/env": "^10.39.0",
 		"@woocommerce/eslint-plugin": "^2.3.0",
 		"@wordpress/eslint-plugin": "^22.22.0",
 		"@wordpress/stylelint-config": "^23.36.0",
