@@ -185,6 +185,7 @@
 #billing_vat_field .nvm-tooltip-wrapper {
 	position: absolute;
 	right: 8px;
+	top: 10px;
 	z-index: 10;
 }
 
