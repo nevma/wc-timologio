@@ -178,11 +178,7 @@ class Checkout {
 		// Add additional fields for Timologio (invoice).
 		$timologia_fields = array(
 			'billing_vat'      => $this->get_field_config(
-				__( 'ΑΦΜ', 'nevma' ),
-				array( 'form-row-wide' ),
-				28,
-				$billing_defaults['billing_vat'],
-				__( 'Αριθμός Φορολογικού Μητρώου (VAT number)', 'nevma' )
+				__( 'ΑΦΜ', 'nevma' )
 			),
 			'billing_company'  => $this->get_field_config(
 				__( 'Επωνυμία Εταιρίας', 'nevma' ),
