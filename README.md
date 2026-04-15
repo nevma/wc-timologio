@@ -141,25 +141,25 @@ add_action('wp_ajax_nopriv_your_action', 'your_callback');
 
 ## Development Commands
 
-### NPM Scripts
+### Bun Scripts
 
 ```bash
 # Linting
-npm run php:lint     # Check PHP code style
-npm run js:lint      # Check JavaScript code style
-npm run css:lint     # Check CSS code style
-npm run lint         # Run all linters
+bun run php:lint     # Check PHP code style
+bun run js:lint      # Check JavaScript code style
+bun run css:lint     # Check CSS code style
+bun run lint         # Run all linters
 
 # Fixing
-npm run php:fix      # Auto-fix PHP code style
-npm run js:fix       # Auto-fix JavaScript code style
-npm run css:fix      # Auto-fix CSS code style
-npm run fix          # Auto-fix all
+bun run php:fix      # Auto-fix PHP code style
+bun run js:fix       # Auto-fix JavaScript code style
+bun run css:fix      # Auto-fix CSS code style
+bun run fix          # Auto-fix all
 
 # Building
-npm run copy        # Copy vendor
-npm run build    # Full build
-npm run watch   # Watch for changes
+bun run copy         # Copy vendor
+bun run build        # Full build
+bun run watch        # Watch for changes
 ```
 
 ### Composer
