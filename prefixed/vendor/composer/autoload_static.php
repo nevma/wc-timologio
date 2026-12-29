@@ -7,14 +7,14 @@ namespace Composer\Autoload;
 class ComposerStaticInit7449e0995152c9c4bb23ef03ecc48dfc
 {
     public static $prefixLengthsPsr4 = array (
-        'N' => 
+        'N' =>
         array (
             'Nvm\\Timologio\\' => 14,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'Nvm\\Timologio\\' => 
+        'Nvm\\Timologio\\' =>
         array (
             0 => __DIR__ . '/../../..' . '/classes',
         ),
