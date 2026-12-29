@@ -2,6 +2,69 @@
 
 All notable changes of the PHPUnit 9.6 release series are documented in this file using the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## [9.6.39] - 2026-11-13
+
+### Changed
+
+* Make PHAR build reproducible across filesystems (files are now added to the PHAR sorted by their path instead of in the order in which the filesystem lists them)
+
+### Removed
+
+* The library PHAR (`phpunit-library-X.Y.Z.phar`) is no longer built, it could not be loaded since PHPUnit 9.5.8
+
+## [9.6.38] - 2026-10-05
+
+### Changed
+
+* The Software Bill of Materials (SBOM) embedded in the PHAR now uses CycloneDX 1.7 and provides the NTIA minimum elements as well as the data fields that BSI TR-03183-2 (version 2.1.0) requires for logical and identified components, including component creators, original, distribution and effective licences, source code URIs, and the PHP runtime and its extensions as external components
+
+## [9.6.37] - 2026-09-23
+
+### Changed
+
+* Do not pass empty output of a test that was run in a separate process to `unserialize()` (which emits a warning for an empty string as of PHP 8.6)
+
+## [9.6.36] - 2026-08-11
+
+### Changed
+
+* Use `spl_object_id()` instead of `spl_object_hash()` (which will be deprecated in PHP 8.6)
+* Use the error suppression operator (`@`) when calling `DeepCopy\DeepCopy::copy()` because it uses `spl_object_hash()` (which will be deprecated in PHP 8.6)
+
+## [9.6.35] - 2026-07-06
+
+### Changed
+
+* [#6797](https://github.com/sebastianbergmann/phpunit/issues/6797): Adapt code generated for test double of interface with constructor for PHP 8.6
+
+## [9.6.34] - 2026-01-27
+
+### Fixed
+
+* Regression introduced in PHPUnit 9.6.33
+
+## [9.6.33] - 2026-01-27
+
+### Changed
+
+* To prevent Poisoned Pipeline Execution (PPE) attacks using prepared `.coverage` files in pull requests, a PHPT test will no longer be run if the temporary file for writing code coverage information already exists before the test runs
+
+## [9.6.32] - 2026-01-24
+
+### Changed
+
+* `PHPUnit\Framework\MockObject` exceptions are now subtypes of `PHPUnit\Exception`
+
+## [9.6.31] - 2025-12-06
+
+* No changes; `phpunit.phar` rebuilt with PHP 8.4 to work around PHP-Scoper issue [#1139](https://github.com/humbug/php-scoper/issues/1139)
+
+## [9.6.30] - 2025-12-01
+
+### Changed
+
+* Updated list of deprecated PHP configuration settings for PHP 8.4, PHP 8.5, and PHP 8.6
+
 ## [9.6.29] - 2025-09-24
 
 * No changes; `phpunit.phar` rebuilt with updated dependencies
@@ -202,6 +265,16 @@ All notable changes of the PHPUnit 9.6 release series are documented in this fil
 * [#5064](https://github.com/sebastianbergmann/phpunit/issues/5064): Deprecate `PHPUnit\Framework\TestCase::getMockClass()`
 * [#5132](https://github.com/sebastianbergmann/phpunit/issues/5132): Deprecate `Test` suffix for abstract test case classes
 
+[9.6.39]: https://github.com/sebastianbergmann/phpunit/compare/9.6.38...9.6.39
+[9.6.38]: https://github.com/sebastianbergmann/phpunit/compare/9.6.37...9.6.38
+[9.6.37]: https://github.com/sebastianbergmann/phpunit/compare/9.6.36...9.6.37
+[9.6.36]: https://github.com/sebastianbergmann/phpunit/compare/9.6.35...9.6.36
+[9.6.35]: https://github.com/sebastianbergmann/phpunit/compare/9.6.34...9.6.35
+[9.6.34]: https://github.com/sebastianbergmann/phpunit/compare/9.6.33...9.6.34
+[9.6.33]: https://github.com/sebastianbergmann/phpunit/compare/9.6.32...9.6.33
+[9.6.32]: https://github.com/sebastianbergmann/phpunit/compare/9.6.31...9.6.32
+[9.6.31]: https://github.com/sebastianbergmann/phpunit/compare/9.6.30...9.6.31
+[9.6.30]: https://github.com/sebastianbergmann/phpunit/compare/9.6.29...9.6.30
 [9.6.29]: https://github.com/sebastianbergmann/phpunit/compare/9.6.28...9.6.29
 [9.6.28]: https://github.com/sebastianbergmann/phpunit/compare/9.6.27...9.6.28
 [9.6.27]: https://github.com/sebastianbergmann/phpunit/compare/9.6.26...9.6.27
